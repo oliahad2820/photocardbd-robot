@@ -48,7 +48,7 @@ jobs:
         run: |
           # নিজের সার্ভারের (VPS) রোবট গত ৩ মিনিটে চালু থাকলে সব কাজ সেখানেই হয় — এখানে কিছু করা হয় না (দুবার নয়)
           # VPS বন্ধ হলে এটাই আবার সব করে (ব্যাকআপ) · জোর করে চালাতে: qs-এ force=1
-          st=$(curl -s -L -m 30 -H "X-Robot-Key: $DC_ROBOT_KEY" -A "Mozilla/5.0 PhotoCardBD-Robot" "https://photocardbd.com/news-card/site-robot?count=1")
+          st=$(curl -s -L -m 45 --retry 2 --retry-delay 5 --retry-all-errors -H "X-Robot-Key: $DC_ROBOT_KEY" -A "Mozilla/5.0 PhotoCardBD-Robot" "https://photocardbd.com/news-card/site-robot?count=1" || true)   # সাইট এক মুহূর্ত ধীর হলে কাজ ব্যর্থ নয়
           case "$QS" in *force=1*) ;; *) if echo "$st" | grep -q '"vps_alive":true'; then echo "VPS রোবট চালু — এখানে কিছু করার নেই"; exit 0; fi ;; esac
           if [ "$TASK" = "daily" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           # site called us the moment news arrived — give the admin page its 1-minute head start first
@@ -57,7 +57,7 @@ jobs:
           case "$QS" in *kick=1*) ;; *) curl -s -L -m 100 -H "X-Robot-Key: $DC_ROBOT_KEY" -A "Mozilla/5.0 PhotoCardBD-Robot" "https://photocardbd.com/api/msgbot-cron" | head -c 500; echo ;; esac
           # auto news: collect, verify, write (returns at once when switched off in admin)
           case "$QS" in *kick=1*) ;; *) curl -s -L -m 220 -H "X-Robot-Key: $DC_ROBOT_KEY" -A "Mozilla/5.0 PhotoCardBD-Robot" "https://photocardbd.com/news-card/autonews-cron" | head -c 2500; echo ;; esac
-          n=$(curl -s -L -m 30 -H "X-Robot-Key: $DC_ROBOT_KEY" -A "Mozilla/5.0 PhotoCardBD-Robot" "https://photocardbd.com/news-card/site-robot?count=1" | sed -n 's/.*"pending":\([0-9]*\).*/\1/p')
+          n=$(curl -s -L -m 45 --retry 2 --retry-delay 5 --retry-all-errors -H "X-Robot-Key: $DC_ROBOT_KEY" -A "Mozilla/5.0 PhotoCardBD-Robot" "https://photocardbd.com/news-card/site-robot?count=1" | sed -n 's/.*"pending":\([0-9]*\).*/\1/p')
           echo "pending: ${n:-?}"
           [ "${n:-0}" != "0" ] && echo "go=1" >> "$GITHUB_OUTPUT" || true
       - name: Install puppeteer-core
